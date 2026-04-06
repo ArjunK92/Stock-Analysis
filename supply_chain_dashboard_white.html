@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Supply Chain Intelligence Dashboard — 2026-04-05 11:07 UTC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:       #f0f4f8;
+    --surface:  #ffffff;
+    --surface2: #f8fafc;
+    --border:   #dde3ec;
+    --accent:   #0057d9;
+    --accent2:  #e8480a;
+    --accent3:  #6d28d9;
+    --green:    #059669;
+    --yellow:   #b45309;
+    --red:      #dc2626;
+    --text:     #1a2332;
+    --text-dim: #64748b;
+    --mono:     'Space Mono', monospace;
+    --sans:     'Syne', sans-serif;
+    --shadow:   0 1px 4px rgba(0,0,0,.07), 0 4px 16px rgba(0,0,0,.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SUBTLE DOT GRID BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image: radial-gradient(circle, rgba(0,87,217,.08) 1px, transparent 1px);
+    background-size: 28px 28px;
+    pointer-events: none;
+  }
+
+  main { position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 1.2rem 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    backdrop-filter: blur(10px);
+    background: rgba(255,255,255,.92);
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 1px 0 var(--border), 0 2px 12px rgba(0,0,0,.06);
+  }
+  .logo {
+    display: flex; align-items: center; gap: .75rem;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+  }
+  .logo h1 {
+    font-size: 1.05rem; font-weight: 800;
+    letter-spacing: .04em; text-transform: uppercase;
+    color: var(--text);
+  }
+  .logo h1 span { color: var(--accent); }
+  .header-meta {
+    display: flex; align-items: center; gap: 1.5rem;
+    font-family: var(--mono); font-size: .72rem; color: var(--text-dim);
+  }
+  .live-badge {
+    background: rgba(5,150,105,.1); border: 1px solid var(--green);
+    color: var(--green); padding: .25rem .75rem; border-radius: 20px;
+    font-family: var(--mono); font-size: .7rem;
+    display: flex; align-items: center; gap: .4rem;
+  }
+  .live-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.5)} }
+
+  /* LAYOUT */
+  .page-content {
+    max-width: 1600px; margin: 0 auto; padding: 2rem;
+  }
+
+  /* EXECUTIVE SUMMARY */
+  .exec-summary {
+    background: linear-gradient(135deg, rgba(0,87,217,.05), rgba(109,40,217,.04));
+    border: 1.5px solid var(--accent);
+    border-radius: 14px; padding: 2rem;
+    margin-bottom: 2rem;
+    position: relative; overflow: hidden;
+    box-shadow: 0 2px 20px rgba(0,87,217,.08);
+  }
+  .exec-summary::before {
+    content: '';
+    position: absolute; top: -50%; right: -10%;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(0,87,217,.05) 0%, transparent 70%);
+    border-radius: 50%; pointer-events: none;
+  }
+  .section-label {
+    font-family: var(--mono); font-size: .68rem;
+    color: var(--accent); letter-spacing: .15em;
+    text-transform: uppercase; margin-bottom: .75rem;
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .section-label::after {
+    content:''; flex: 1; height: 1px; background: var(--border);
+  }
+  .exec-summary p {
+    font-size: 1rem; line-height: 1.8; color: var(--text);
+    max-width: 1000px;
+  }
+
+  /* KPI STRIP */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem; margin-bottom: 2rem;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.25rem 1.5rem;
+    transition: border-color .2s, transform .2s, box-shadow .2s;
+    cursor: default;
+    box-shadow: var(--shadow);
+  }
+  .kpi-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 6px 24px rgba(0,87,217,.12); }
+  .kpi-label {
+    font-family: var(--mono); font-size: .65rem;
+    color: var(--text-dim); text-transform: uppercase;
+    letter-spacing: .1em; margin-bottom: .5rem;
+  }
+  .kpi-value {
+    font-size: 2rem; font-weight: 800;
+    line-height: 1;
+  }
+  .kpi-sub {
+    font-family: var(--mono); font-size: .7rem;
+    color: var(--text-dim); margin-top: .3rem;
+  }
+  .c-accent  { color: var(--accent);  }
+  .c-accent2 { color: var(--accent2); }
+  .c-accent3 { color: var(--accent3); }
+  .c-green   { color: var(--green);   }
+  .c-yellow  { color: var(--yellow);  }
+  .c-red     { color: var(--red);     }
+
+  /* GRID SECTIONS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+  @media(max-width:1100px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+  @media(max-width:750px)  { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.5rem;
+    position: relative; overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: .8rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .1em;
+    color: var(--text-dim); margin-bottom: 1rem;
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .card-title .icon { color: var(--accent); }
+  canvas { width: 100% !important; }
+
+  /* RISK TABLE */
+  .risk-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  .risk-table th {
+    font-family: var(--mono); font-size: .65rem;
+    text-transform: uppercase; letter-spacing: .1em;
+    color: var(--text-dim); padding: .6rem .8rem;
+    border-bottom: 2px solid var(--border); text-align: left;
+    background: var(--surface2);
+  }
+  .risk-table td { padding: .7rem .8rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .risk-table tr:hover td { background: rgba(0,87,217,.03); }
+  .badge {
+    display: inline-block; padding: .2rem .6rem;
+    border-radius: 20px; font-size: .68rem; font-weight: 700;
+    font-family: var(--mono); text-transform: uppercase; letter-spacing: .05em;
+  }
+  .badge-critical { background: rgba(220,38,38,.1);  color: var(--red);    border: 1px solid rgba(220,38,38,.25); }
+  .badge-high     { background: rgba(232,72,10,.1);  color: var(--accent2);border: 1px solid rgba(232,72,10,.25); }
+  .badge-medium   { background: rgba(180,83,9,.1);   color: var(--yellow); border: 1px solid rgba(180,83,9,.25);  }
+  .badge-low      { background: rgba(5,150,105,.1);  color: var(--green);  border: 1px solid rgba(5,150,105,.25); }
+  .prob-bar {
+    height: 4px; background: var(--border); border-radius: 2px;
+    margin-top: .4rem; overflow: hidden;
+  }
+  .prob-fill {
+    height: 100%; border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    transition: width .6s ease;
+  }
+
+  /* PREDICTIONS */
+  .prediction-item {
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 1rem; margin-bottom: .75rem;
+    transition: border-color .2s, box-shadow .2s;
+    position: relative; overflow: hidden;
+    background: var(--surface2);
+  }
+  .prediction-item::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  }
+  .pred-1w::before  { background: var(--red);     }
+  .pred-1m::before  { background: var(--yellow);  }
+  .pred-3m::before  { background: var(--accent);  }
+  .prediction-item:hover { border-color: var(--accent); box-shadow: 0 2px 12px rgba(0,87,217,.1); }
+  .pred-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
+  .pred-timeframe { font-family: var(--mono); font-size: .7rem; color: var(--text-dim); }
+  .pred-conf { font-family: var(--mono); font-size: .7rem; color: var(--green); font-weight:700; }
+  .pred-event { font-size: .88rem; font-weight: 600; margin-bottom: .4rem; color: var(--text); }
+  .pred-mit { font-size: .78rem; color: var(--text-dim); }
+
+  /* GAUGE */
+  .gauge-wrap { text-align: center; padding: 1rem 0; }
+  .gauge-val { font-size: 2.5rem; font-weight: 800; margin-bottom: .25rem; }
+  .gauge-label { font-family: var(--mono); font-size: .7rem; color: var(--text-dim); }
+
+  /* INDICATORS */
+  .indicator-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .7rem 0; border-bottom: 1px solid var(--border);
+    font-size: .85rem;
+  }
+  .indicator-row:last-child { border-bottom: none; }
+  .ind-name { color: var(--text-dim); font-size: .8rem; }
+  .ind-val  { font-family: var(--mono); font-weight: 700; color: var(--text); }
+  .ind-bar  { flex: 1; margin: 0 1rem; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .ind-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, var(--accent3), var(--accent)); }
+
+  /* ACTIONS */
+  .action-item {
+    display: flex; align-items: flex-start; gap: .75rem;
+    padding: .8rem 0; border-bottom: 1px solid var(--border);
+    font-size: .88rem;
+  }
+  .action-item:last-child { border-bottom: none; }
+  .action-num {
+    flex-shrink: 0; width: 24px; height: 24px;
+    background: rgba(0,87,217,.08); border: 1.5px solid var(--accent);
+    color: var(--accent); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: .7rem; font-weight: 700;
+  }
+
+  /* NEWS FEED */
+  .news-item {
+    padding: .9rem 0; border-bottom: 1px solid var(--border);
+    display: grid; grid-template-columns: auto 1fr auto;
+    gap: .75rem; align-items: start;
+  }
+  .news-item:last-child { border-bottom: none; }
+  .news-risk-dot {
+    width: 8px; height: 8px; border-radius: 50%; margin-top: .35rem; flex-shrink: 0;
+  }
+  .dot-critical { background: var(--red); box-shadow: 0 0 5px rgba(220,38,38,.4); }
+  .dot-high     { background: var(--accent2); }
+  .dot-medium   { background: var(--yellow); }
+  .dot-low      { background: var(--green); }
+  .news-title { font-size: .88rem; font-weight: 600; margin-bottom: .25rem; }
+  .news-title a { color: var(--text); text-decoration: none; }
+  .news-title a:hover { color: var(--accent); text-decoration: underline; }
+  .news-meta { font-family: var(--mono); font-size: .66rem; color: var(--text-dim); }
+  .news-sentiment {
+    font-family: var(--mono); font-size: .72rem; padding: .2rem .5rem;
+    border-radius: 6px; flex-shrink: 0; font-weight: 700;
+  }
+  .sent-pos { background: rgba(5,150,105,.1); color: var(--green); border: 1px solid rgba(5,150,105,.2); }
+  .sent-neg { background: rgba(220,38,38,.1); color: var(--red);   border: 1px solid rgba(220,38,38,.2); }
+  .sent-neu { background: var(--surface2);    color: var(--text-dim); border: 1px solid var(--border); }
+
+  /* SENTIMENT METER */
+  .sent-meter {
+    height: 8px; border-radius: 4px;
+    background: linear-gradient(90deg, var(--red) 0%, #e5e7eb 50%, var(--green) 100%);
+    position: relative; margin: .5rem 0;
+  }
+  .sent-needle {
+    position: absolute; top: -5px;
+    width: 4px; height: 18px; background: var(--text);
+    border-radius: 2px; transform: translateX(-50%);
+    transition: left .8s ease;
+    box-shadow: 0 1px 4px rgba(0,0,0,.2);
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 1.5rem 2rem;
+    text-align: center;
+    font-family: var(--mono); font-size: .7rem;
+    color: var(--text-dim);
+    background: var(--surface);
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #b0bec5; }
+
+  /* FADE IN */
+  .fade-in { opacity: 0; transform: translateY(16px); animation: fadeIn .5s ease forwards; }
+  @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+  .delay-1 { animation-delay: .1s; }
+  .delay-2 { animation-delay: .2s; }
+  .delay-3 { animation-delay: .3s; }
+  .delay-4 { animation-delay: .4s; }
+  .delay-5 { animation-delay: .5s; }
+  .delay-6 { animation-delay: .6s; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⛓</div>
+    <h1>Supply Chain <span>Intelligence</span></h1>
+  </div>
+  <div class="header-meta">
+    <span>Updated: 2026-04-05 11:07 UTC</span>
+    <div class="live-badge"><div class="live-dot"></div> LIVE</div>
+  </div>
+</header>
+
+<main class="page-content">
+
+  <!-- EXECUTIVE SUMMARY -->
+  <div class="exec-summary fade-in">
+    <div class="section-label">◆ Executive Intelligence Brief</div>
+    <p id="exec-summary-text"></p>
+  </div>
+
+  <!-- KPI STRIP -->
+  <div class="kpi-strip fade-in delay-1">
+    <div class="kpi-card">
+      <div class="kpi-label">Articles Analyzed</div>
+      <div class="kpi-value c-accent" id="kpi-articles">—</div>
+      <div class="kpi-sub">past 24 hours</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Critical Risks</div>
+      <div class="kpi-value c-red" id="kpi-critical">—</div>
+      <div class="kpi-sub">active signals</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">High Risks</div>
+      <div class="kpi-value c-accent2" id="kpi-high">—</div>
+      <div class="kpi-sub">active signals</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Trade War Index</div>
+      <div class="kpi-value c-yellow" id="kpi-tradewar">—</div>
+      <div class="kpi-sub">0–100 intensity</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Market Sentiment</div>
+      <div class="kpi-value" id="kpi-sentiment">—</div>
+      <div class="kpi-sub">avg. across topics</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Port Congestion</div>
+      <div class="kpi-value" id="kpi-port">—</div>
+      <div class="kpi-sub">global status</div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="grid-3 fade-in delay-2">
+    <div class="card">
+      <div class="card-title"><span class="icon">▣</span> Risk Distribution</div>
+      <canvas id="chartRisk" height="220"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">▣</span> Coverage by Region</div>
+      <canvas id="chartRegion" height="220"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">▣</span> Sentiment by Topic</div>
+      <canvas id="chartSentiment" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- TOP RISKS TABLE -->
+  <div class="card fade-in delay-3" style="margin-bottom:1.5rem;">
+    <div class="card-title"><span class="icon">⚠</span> Top Supply Chain Risks — Today</div>
+    <table class="risk-table">
+      <thead>
+        <tr>
+          <th>Risk Event</th>
+          <th>Severity</th>
+          <th>Region</th>
+          <th style="width:200px;">Probability</th>
+          <th>Impact</th>
+        </tr>
+      </thead>
+      <tbody id="risk-table-body"></tbody>
+    </table>
+  </div>
+
+  <!-- CHARTS ROW 2 -->
+  <div class="grid-2 fade-in delay-3">
+    <div class="card">
+      <div class="card-title"><span class="icon">▣</span> Topic Coverage Volume</div>
+      <canvas id="chartTopics" height="220"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">▣</span> Trade War Sentiment Radar</div>
+      <canvas id="chartRadar" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- PREDICTIONS + INDICATORS -->
+  <div class="grid-2 fade-in delay-4">
+    <div class="card">
+      <div class="card-title"><span class="icon">🔮</span> AI Disruption Predictions</div>
+      <div id="predictions-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">📡</span> Global Logistics Indicators</div>
+      <div id="indicators-list"></div>
+      <div style="margin-top:1.5rem;">
+        <div class="card-title" style="margin-bottom:.75rem;"><span class="icon">✅</span> Recommended Actions</div>
+        <div id="actions-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SENTIMENT GAUGE -->
+  <div class="grid-3 fade-in delay-4">
+    <div class="card">
+      <div class="card-title"><span class="icon">⚖</span> Trade War: US–China</div>
+      <div class="gauge-wrap">
+        <div class="gauge-val" id="gauge-uschina">—</div>
+        <div class="gauge-label" id="gauge-uschina-label"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">⚖</span> Trade War: US–EU</div>
+      <div class="gauge-wrap">
+        <div class="gauge-val" id="gauge-useu">—</div>
+        <div class="gauge-label" id="gauge-useu-label"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span class="icon">⚖</span> Overall Market Sentiment</div>
+      <div class="gauge-wrap">
+        <div style="padding:1rem 0;">
+          <div class="sent-meter">
+            <div class="sent-needle" id="sent-needle"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:.65rem;color:var(--text-dim);margin-top:.4rem;">
+            <span>Negative</span><span>Neutral</span><span>Positive</span>
+          </div>
+        </div>
+        <div class="gauge-val" id="gauge-sent">—</div>
+        <div class="gauge-label">Composite score</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEWS FEED -->
+  <div class="card fade-in delay-5" style="margin-bottom:1.5rem;">
+    <div class="card-title"><span class="icon">📰</span> Latest Monitored Articles</div>
+    <div id="news-feed"></div>
+  </div>
+
+</main>
+
+<footer>
+  Supply Chain Intelligence Dashboard &nbsp;·&nbsp; Data sources: NewsAPI · GDELT · RSS Feeds &nbsp;·&nbsp;
+  AI Analysis: Claude (Anthropic) &nbsp;·&nbsp; Generated 2026-04-05 11:07 UTC
+</footer>
+
+<script>
+const AI    = {
+  "executive_summary": "Today's monitoring of 22 supply chain articles reveals 9 critical and 0 high-risk signals. Overall market sentiment is positive (index +0.05). Key hotspots include North America, Global, Middle East. Procurement teams should monitor freight rate movements and port congestion closely.",
+  "top_risks": [
+    {
+      "risk": "Red Sea shipping lane disruptions",
+      "severity": "critical",
+      "region": "Middle East",
+      "probability": 85,
+      "impact": "15-25% increase in Asia-Europe transit times"
+    },
+    {
+      "risk": "US-China tariff escalation round 4",
+      "severity": "high",
+      "region": "Asia-Pacific",
+      "probability": 72,
+      "impact": "Electronics and semiconductor costs up 8-12%"
+    },
+    {
+      "risk": "Port strikes \u2014 European major hubs",
+      "severity": "high",
+      "region": "Europe",
+      "probability": 58,
+      "impact": "2-3 week cargo delays, inventory shortages"
+    },
+    {
+      "risk": "Chip shortage resurgence",
+      "severity": "medium",
+      "region": "Asia-Pacific",
+      "probability": 44,
+      "impact": "Auto and consumer electronics production cuts"
+    },
+    {
+      "risk": "Panama Canal water levels",
+      "severity": "medium",
+      "region": "Latin America",
+      "probability": 39,
+      "impact": "Draft restrictions, vessel re-routing costs"
+    }
+  ],
+  "disruption_predictions": [
+    {
+      "timeframe": "1 week",
+      "event": "Freight rate spike on Trans-Pacific lanes",
+      "confidence": 78,
+      "mitigation": "Pre-book capacity, activate secondary carriers"
+    },
+    {
+      "timeframe": "1 month",
+      "event": "EU port labor action impacting Rotterdam / Hamburg",
+      "confidence": 55,
+      "mitigation": "Divert to Antwerp/Bremerhaven, increase buffer stock"
+    },
+    {
+      "timeframe": "3 months",
+      "event": "Tariff-driven nearshoring acceleration in SE Asia",
+      "confidence": 67,
+      "mitigation": "Qualify Vietnam / India suppliers now"
+    }
+  ],
+  "logistics_indicators": {
+    "freight_sentiment": "bearish",
+    "port_congestion": "high",
+    "trade_war_intensity": 74,
+    "ai_adoption_pace": "accelerating"
+  },
+  "trade_war_sentiment": {
+    "us_china": "escalating",
+    "us_eu": "stable",
+    "global_index": 68
+  },
+  "key_regions_at_risk": [
+    "North America",
+    "Global",
+    "Middle East",
+    "Asia-Pacific",
+    "Europe"
+  ],
+  "recommended_actions": [
+    "Increase safety stock for critical components by 30%",
+    "Diversify carrier base \u2014 add 2+ backup ocean freight partners",
+    "Accelerate supplier risk assessments in high-tariff regions",
+    "Deploy AI demand-sensing tools to improve forecast accuracy"
+  ],
+  "sentiment_by_topic": {
+    "supply_chain": -0.05,
+    "logistics": -0.15,
+    "procurement": 0.1,
+    "trade_policy": -0.25,
+    "ai_impact": 0.3
+  }
+};
+const STATS = {
+  "total_articles": 22,
+  "risk_distribution": {
+    "low": 13,
+    "critical": 9
+  },
+  "region_distribution": {
+    "North America": 5,
+    "Global": 13,
+    "Middle East": 1,
+    "Asia-Pacific": 2,
+    "Europe": 1
+  },
+  "topic_distribution": {
+    "freight rates shipping": 6,
+    "port congestion delays": 6,
+    "global logistics": 6,
+    "procurement sourcing": 4
+  },
+  "avg_sentiment": 0.045,
+  "sentiment_by_topic": {
+    "supply_chain": -0.05,
+    "logistics": -0.15,
+    "procurement": 0.1,
+    "trade_policy": -0.25,
+    "ai_impact": 0.3
+  },
+  "high_risk_articles": [
+    {
+      "title": "Warehouse cramming is about to begin \u2014 Freightonomics",
+      "description": "On this episode of Freightonomics, Zach Strickland and Anthony Smith talk about the need to cram for warehouse space with Zac Rogers from Colorado State University. \nThe post Warehouse cramming is about to begin \u2014 Freightonomics appeared first on FreightWaves.",
+      "url": "https://www.freightwaves.com/news/warehouse-cramming-is-about-to-begin-freightonomics",
+      "source": "www.freightwaves.com",
+      "published": "Thu, 12 Aug 2021 20:10:00 +0000",
+      "topic": "freight rates shipping",
+      "risk_level": "critical",
+      "risk_score": 90,
+      "sentiment": 0.0,
+      "region": "Global"
+    },
+    {
+      "title": "FMC again rejects Maersk petition to waive notice period for emergency fuel surcharge",
+      "description": "The unanimous decision prevents the carrier from immediately implementing the fee, which is meant to help recoup fuel costs on US trades that have been driven higher due to the war with Iran.",
+      "url": "https://joc.com/article/fmc-again-rejects-maersk-petition-to-waive-notice-period-for-emergency-fuel-surcharge-6199261",
+      "source": "www.joc.com",
+      "published": "Fri, 03 Apr 2026 19:54:15 GMT",
+      "topic": "port congestion delays",
+      "risk_level": "critical",
+      "risk_score": 90,
+      "sentiment": 0.0,
+      "region": "North America"
+    },
+    {
+      "title": "CMA CGM said to have deal with Iran to allow safe passage through Hormuz: sources",
+      "description": "The CMA CGM Kribi successfully transited the strait late Thursday, the first passage for a Western-operated container ship since the war between the US/Israel and Iran disrupted access to the crucial waterway five weeks ago.",
+      "url": "https://joc.com/article/cma-cgm-said-to-have-deal-with-iran-to-allow-safe-passage-through-hormuz-sources-6199191",
+      "source": "www.joc.com",
+      "published": "Fri, 03 Apr 2026 16:39:14 GMT",
+      "topic": "port congestion delays",
+      "risk_level": "critical",
+      "risk_score": 90,
+      "sentiment": 0.0,
+      "region": "Middle East"
+    },
+    {
+      "title": "Rising jet fuel costs challenging freighter viability as war enters second month",
+      "description": "Global jet fuel prices have almost doubled since the Middle East war began on Feb. 28, piling additional expenses onto an operating component that before the conflict was already more than 30% of total costs.",
+      "url": "https://joc.com/article/rising-jet-fuel-costs-challenging-freighter-viability-as-war-enters-second-month-6199130",
+      "source": "www.joc.com",
+      "published": "Fri, 03 Apr 2026 14:11:15 GMT",
+      "topic": "port congestion delays",
+      "risk_level": "critical",
+      "risk_score": 90,
+      "sentiment": 0.0,
+      "region": "Global"
+    },
+    {
+      "title": "SeaLead warns of network disruptions in Persian Gulf war zone",
+      "description": "The announcement comes as the Singapore-based regional carrier outlined a strategic restructuring of its overall operations, including scaling down trade coverage across its key intra-Asia trade territories.",
+      "url": "https://joc.com/article/sealead-warns-of-network-disruptions-in-persian-gulf-war-zone-6199099",
+      "source": "www.joc.com",
+      "published": "Fri, 03 Apr 2026 13:11:16 GMT",
+      "topic": "port congestion delays",
+      "risk_level": "critical",
+      "risk_score": 90,
+      "sentiment": 0.0,
+      "region": "Asia-Pacific"
+    },
+    {
+      "title": "US jobs surge unexpectedly in March despite Iran war",
+      "description": "Employers added 178,000 jobs, far more than had expected, the Labor Department says.",
+      "url": "https://www.bbc.com/news/articles/crk165g4vv3o?at_medium=RSS&amp;at_campaign=rss",
+      "source": "feeds.bbci.co.uk",
+      "published": "Fri, 03 Apr 2026 13:35:11 GMT",
+      "topic": "global logistics",
+      "risk_level": "critical",
+      "risk_score": 90,
+      "sentiment": 0.0,
+      "region": "North America"
+    },
+    {
+      "title": "Oil prices jump and shares drop after Trump threatens more Iran strikes",
+      "description": "The US president said he'll bring Iran \"back to the Stone Age\" but gave no detail on ending the war.",
+      "url": "https://www.bbc.com/news/articles/ce8lzd4v7zdo?at_medium=RSS&amp;at_campaign=rss",
+      "source": "feeds.bbci.co.uk",
+      "published": "Thu, 02 Apr 2026 22:25:44 GMT",
+      "topic": "global logistics",
+      "risk_level": "critical",
+      "risk_score": 90,
+      "sentiment": -1.0,
+      "region": "North America"
+    },
+    {
+      "title": "Naturally Healthy Food Market Trends and Consumer Shift Toward Clean Eating",
+      "description": "20260405T094500Z",
+      "url": "https://www.briefingwire.com/pr/naturally-healthy-food-market-trends-and-consumer-shift-toward-clean-eating",
+      "source": "briefingwire.com",
+      "published": "20260405T094500Z",
+      "topic": "procurement sourcing",
+      "risk_level": "critical",
+      "risk_score": 90,
+      "sentiment": 0.0,
+      "region": "Global"
+    },
+    {
+      "title": "Amid Iran war , India in mission mode to secure fertiliser supplies",
+      "description": "20260404T184500Z",
+      "url": "https://economictimes.indiatimes.com/industry/indl-goods/svs/chem-/-fertilisers/amid-iran-war-india-in-mission-mode-to-secure-fertiliser-supplies/articleshow/130024851.cms",
+      "source": "economictimes.indiatimes.com",
+      "published": "20260404T184500Z",
+      "topic": "procurement sourcing",
+      "risk_level": "critical",
+      "risk_score": 90,
+      "sentiment": 0.0,
+      "region": "Asia-Pacific"
+    }
+  ],
+  "latest_articles": [
+    {
+      "title": "The &#8216;ingenious strategy&#8217; behind most truckers&#8217; least favorite week of the year: International Roadcheck",
+      "description": "Inspection blitzes frustrate truck drivers. But economists found that the International Roadcheck Week boosts overall road safety.\nThe post The &#8216;ingenious strategy&#8217; behind most truckers&#8217; least favorite week of the year: International Roadcheck appeared first on FreightWaves.",
+      "url": "https://www.freightwaves.com/news/the-ingenious-strategy-behind-most-truck-drivers-least-favorite-week-of-the-year",
+      "source": "www.freightwaves.com",
+      "published": "Tue, 17 May 2022 20:12:32 +0000",
+      "topic": "freight rates shipping",
+      "risk_level": "low",
+      "risk_score": 10,
+      "sentiment": 1.0,
+      "region": "North America"
+    },
+    {
+      "title": "Project44 acquires ClearMetal to strengthen predictive tools",
+      "description": "\u201cTheir team construct is fundamentally different. When you look at their data science, machine learning and computer science background, they are best in class.\u201d\nThe post Project44 acquires ClearMetal to strengthen predictive tools appeared first on FreightWaves.",
+      "url": "https://www.freightwaves.com/news/project44-acquires-clearmetal-to-strengthen-predictive-tools",
+      "source": "www.freightwaves.com",
+      "published": "Thu, 27 May 2021 21:01:00 +0000",
+      "topic": "freight rates shipping",
+      "risk_level": "low",
+      "risk_score": 10,
+      "sentiment": 0.0,
+      "region": "Global"
+    },
+    {
+      "title": "Why the Northeast is quietly running out of diesel",
+      "description": "Diesel inventories on the East Coast are at record lows. Truckers are spooked by the vanishing stocks and soaring rates.\nThe post Why the Northeast is quietly running out of diesel appeared first on FreightWaves.",
+      "url": "https://www.freightwaves.com/news/why-the-northeast-is-quietly-running-out-of-diesel",
+      "source": "www.freightwaves.com",
+      "published": "Thu, 12 May 2022 15:46:28 +0000",
+      "topic": "freight rates shipping",
+      "risk_level": "low",
+      "risk_score": 10,
+      "sentiment": 0.0,
+      "region": "Global"
+    },
+    {
+      "title": "Warehouse cramming is about to begin \u2014 Freightonomics",
+      "description": "On this episode of Freightonomics, Zach Strickland and Anthony Smith talk about the need to cram for warehouse space with Zac Rogers from Colorado State University. \nThe post Warehouse cramming is about to begin \u2014 Freightonomics appeared first on FreightWaves.",
+      "url": "https://www.freightwaves.com/news/warehouse-cramming-is-about-to-begin-freightonomics",
+      "source": "www.freightwaves.com",
+      "published": "Thu, 12 Aug 2021 20:10:00 +0000",
+      "topic": "freight rates shipping",
+      "risk_level": "critical",
+      "risk_score": 90,
+      "sentiment": 0.0,
+      "region": "Global"
+    },
+    {
+      "title": "'I ended up paying \u00a3500': Your subscription trap stories",
+      "description": "Many readers have experienced the ordeal of cancelling a subscription.",
+      "url": "https://www.bbc.com/news/articles/cz78lv9qej4o?at_medium=RSS&amp;at_campaign=rss",
+      "source": "feeds.bbci.co.uk",
+      "published": "Thu, 02 Apr 2026 23:07:56 GMT",
+      "topic": "global logistics",
+      "risk_level": "low",
+      "risk_score": 10,
+      "sentiment": 0.0,
+      "region": "Global"
+    },
+    {
+      "title": "Oil prices jump and shares drop after Trump threatens more Iran strikes",
+      "description": "The US president said he'll bring Iran \"back to the Stone Age\" but gave no detail on ending the war.",
+      "url": "https://www.bbc.com/news/articles/ce8lzd4v7zdo?at_medium=RSS&amp;at_campaign=rss",
+      "source": "feeds.bbci.co.uk",
+      "published": "Thu, 02 Apr 2026 22:25:44 GMT",
+      "topic": "global logistics",
+      "risk_level": "critical",
+      "risk_score": 90,
+      "sentiment": -1.0,
+      "region": "North America"
+    },
+    {
+      "title": "Seasonality pushing rejections and rates higher ahead of the Fourth",
+      "description": "This week\u2019s DHL Supply Chain Pricing Power Index: 75 (Carriers) Last week\u2019s DHL Supply Chain Pricing Power Index: 70 (Carriers)&#160; Three-month DHL Supply Chain Pricing Power Index Outlook: 70 (Carriers) The DHL Supply Chain Pricing Power Index uses the analytics and data in FreightWaves SONAR to ",
+      "url": "https://www.freightwaves.com/news/seasonality-pushing-rejections-and-rates-higher-ahead-of-the-fourth",
+      "source": "www.freightwaves.com",
+      "published": "Sun, 27 Jun 2021 18:00:00 +0000",
+      "topic": "freight rates shipping",
+      "risk_level": "low",
+      "risk_score": 10,
+      "sentiment": 0.0,
+      "region": "Global"
+    },
+    {
+      "title": "Exclusive: Central Freight Lines to shut down after 96 years",
+      "description": "A source familiar with the 96-year-old company said he is unsure whether CFL will file Chapter 7 or \u201cliquidate outside of bankruptcy,\u201d but that the LTL carrier has no plans to reorganize.\nThe post Exclusive: Central Freight Lines to shut down after 96 years appeared first on FreightWaves.",
+      "url": "https://www.freightwaves.com/news/exclusive-central-freight-lines-to-shut-down-after-96-years",
+      "source": "www.freightwaves.com",
+      "published": "Mon, 13 Dec 2021 22:15:00 +0000",
+      "topic": "freight rates shipping",
+      "risk_level": "low",
+      "risk_score": 10,
+      "sentiment": 0.0,
+      "region": "Global"
+    },
+    {
+      "title": "State pension age starts rising to 67 - here's how much you get and when",
+      "description": "The age at which people can start receiving the state pension is going up in stages over the next two years.",
+      "url": "https://www.bbc.com/news/articles/cx2e7e90kneo?at_medium=RSS&amp;at_campaign=rss",
+      "source": "feeds.bbci.co.uk",
+      "published": "Fri, 03 Apr 2026 23:27:52 GMT",
+      "topic": "global logistics",
+      "risk_level": "low",
+      "risk_score": 10,
+      "sentiment": 0.0,
+      "region": "Global"
+    },
+    {
+      "title": "Montreal Port chief Gascon exits abruptly after two-year tenure",
+      "description": "The departure of the Montreal Port Authority CEO comes just as development work begins on a new US$1.15 billion container terminal.",
+      "url": "https://joc.com/article/montreal-port-chief-gascon-exits-abruptly-after-two-year-tenure-6199282",
+      "source": "www.joc.com",
+      "published": "Fri, 03 Apr 2026 21:38:14 GMT",
+      "topic": "port congestion delays",
+      "risk_level": "low",
+      "risk_score": 10,
+      "sentiment": 0.0,
+      "region": "Global"
+    },
+    {
+      "title": "M&S boss calls for more action on crime and abuse of staff",
+      "description": "Thinus Keeve's comments come days after an M&S store was targeted during disorder in south London.",
+      "url": "https://www.bbc.com/news/articles/crk16j2j1ygo?at_medium=RSS&amp;at_campaign=rss",
+      "source": "feeds.bbci.co.uk",
+      "published": "Fri, 03 Apr 2026 21:13:17 GMT",
+      "topic": "global logistics",
+      "risk_level": "low",
+      "risk_score": 10,
+      "sentiment": 0.0,
+      "region": "North America"
+    },
+    {
+      "title": "Charleston looking for retailer shippers to revive port\u2019s growth",
+      "description": "The port\u2019s chief executive said his agency will do more to attract large retail BCOs to reverse lost market share, while also investing in non-container projects.",
+      "url": "https://joc.com/article/charleston-looking-for-retailer-shippers-to-revive-ports-growth-6199290",
+      "source": "www.joc.com",
+      "published": "Fri, 03 Apr 2026 21:09:15 GMT",
+      "topic": "port congestion delays",
+      "risk_level": "low",
+      "risk_score": 10,
+      "sentiment": 1.0,
+      "region": "Global"
+    },
+    {
+      "title": "FMC again rejects Maersk petition to waive notice period for emergency fuel surcharge",
+      "description": "The unanimous decision prevents the carrier from immediately implementing the fee, which is meant to help recoup fuel costs on US trades that have been driven higher due to the war with Iran.",
+      "url": "https://joc.com/article/fmc-again-rejects-maersk-petition-to-waive-notice-period-for-emergency-fuel-surcharge-6199261",
+      "source": "www.joc.com",
+      "published": "Fri, 03 Apr 2026 19:54:15 GMT",
+      "topic": "port congestion delays",
+      "risk_level": "critical",
+      "risk_score": 90,
+      "sentiment": 0.0,
+      "region": "North America"
+    },
+    {
+      "title": "French-owned ship passes through Strait of Hormuz",
+      "description": "It appears to be the first ship owned by a major European firm to go through the strait since the conflict began.",
+      "url": "https://www.bbc.com/news/articles/cjd8275jrrko?at_medium=RSS&amp;at_campaign=rss",
+      "source": "feeds.bbci.co.uk",
+      "published": "Fri, 03 Apr 2026 17:45:46 GMT",
+      "topic": "global logistics",
+      "risk_level": "low",
+      "risk_score": 10,
+      "sentiment": 0.0,
+      "region": "Europe"
+    },
+    {
+      "title": "CMA CGM said to have deal with Iran to allow safe passage through Hormuz: sources",
+      "description": "The CMA CGM Kribi successfully transited the strait late Thursday, the first passage for a Western-operated container ship since the war between the US/Israel and Iran disrupted access to the crucial waterway five weeks ago.",
+      "url": "https://joc.com/article/cma-cgm-said-to-have-deal-with-iran-to-allow-safe-passage-through-hormuz-sources-6199191",
+      "source": "www.joc.com",
+      "published": "Fri, 03 Apr 2026 16:39:14 GMT",
+      "topic": "port congestion delays",
+      "risk_level": "critical",
+      "risk_score": 90,
+      "sentiment": 0.0,
+      "region": "Middle East"
+    }
+  ]
+};
+const ARTS  = [
+  {
+    "title": "The &#8216;ingenious strategy&#8217; behind most truckers&#8217; least favorite week of the year: International Roadcheck",
+    "description": "Inspection blitzes frustrate truck drivers. But economists found that the International Roadcheck Week boosts overall road safety.\nThe post The &#8216;ingenious strategy&#8217; behind most truckers&#8217; least favorite week of the year: International Roadcheck appeared first on FreightWaves.",
+    "url": "https://www.freightwaves.com/news/the-ingenious-strategy-behind-most-truck-drivers-least-favorite-week-of-the-year",
+    "source": "www.freightwaves.com",
+    "published": "Tue, 17 May 2022 20:12:32 +0000",
+    "topic": "freight rates shipping",
+    "risk_level": "low",
+    "risk_score": 10,
+    "sentiment": 1.0,
+    "region": "North America"
+  },
+  {
+    "title": "Why the Northeast is quietly running out of diesel",
+    "description": "Diesel inventories on the East Coast are at record lows. Truckers are spooked by the vanishing stocks and soaring rates.\nThe post Why the Northeast is quietly running out of diesel appeared first on FreightWaves.",
+    "url": "https://www.freightwaves.com/news/why-the-northeast-is-quietly-running-out-of-diesel",
+    "source": "www.freightwaves.com",
+    "published": "Thu, 12 May 2022 15:46:28 +0000",
+    "topic": "freight rates shipping",
+    "risk_level": "low",
+    "risk_score": 10,
+    "sentiment": 0.0,
+    "region": "Global"
+  },
+  {
+    "title": "Exclusive: Central Freight Lines to shut down after 96 years",
+    "description": "A source familiar with the 96-year-old company said he is unsure whether CFL will file Chapter 7 or \u201cliquidate outside of bankruptcy,\u201d but that the LTL carrier has no plans to reorganize.\nThe post Exclusive: Central Freight Lines to shut down after 96 years appeared first on FreightWaves.",
+    "url": "https://www.freightwaves.com/news/exclusive-central-freight-lines-to-shut-down-after-96-years",
+    "source": "www.freightwaves.com",
+    "published": "Mon, 13 Dec 2021 22:15:00 +0000",
+    "topic": "freight rates shipping",
+    "risk_level": "low",
+    "risk_score": 10,
+    "sentiment": 0.0,
+    "region": "Global"
+  },
+  {
+    "title": "Warehouse cramming is about to begin \u2014 Freightonomics",
+    "description": "On this episode of Freightonomics, Zach Strickland and Anthony Smith talk about the need to cram for warehouse space with Zac Rogers from Colorado State University. \nThe post Warehouse cramming is about to begin \u2014 Freightonomics appeared first on FreightWaves.",
+    "url": "https://www.freightwaves.com/news/warehouse-cramming-is-about-to-begin-freightonomics",
+    "source": "www.freightwaves.com",
+    "published": "Thu, 12 Aug 2021 20:10:00 +0000",
+    "topic": "freight rates shipping",
+    "risk_level": "critical",
+    "risk_score": 90,
+    "sentiment": 0.0,
+    "region": "Global"
+  },
+  {
+    "title": "Seasonality pushing rejections and rates higher ahead of the Fourth",
+    "description": "This week\u2019s DHL Supply Chain Pricing Power Index: 75 (Carriers) Last week\u2019s DHL Supply Chain Pricing Power Index: 70 (Carriers)&#160; Three-month DHL Supply Chain Pricing Power Index Outlook: 70 (Carriers) The DHL Supply Chain Pricing Power Index uses the analytics and data in FreightWaves SONAR to ",
+    "url": "https://www.freightwaves.com/news/seasonality-pushing-rejections-and-rates-higher-ahead-of-the-fourth",
+    "source": "www.freightwaves.com",
+    "published": "Sun, 27 Jun 2021 18:00:00 +0000",
+    "topic": "freight rates shipping",
+    "risk_level": "low",
+    "risk_score": 10,
+    "sentiment": 0.0,
+    "region": "Global"
+  },
+  {
+    "title": "Project44 acquires ClearMetal to strengthen predictive tools",
+    "description": "\u201cTheir team construct is fundamentally different. When you look at their data science, machine learning and computer science background, they are best in class.\u201d\nThe post Project44 acquires ClearMetal to strengthen predictive tools appeared first on FreightWaves.",
+    "url": "https://www.freightwaves.com/news/project44-acquires-clearmetal-to-strengthen-predictive-tools",
+    "source": "www.freightwaves.com",
+    "published": "Thu, 27 May 2021 21:01:00 +0000",
+    "topic": "freight rates shipping",
+    "risk_level": "low",
+    "risk_score": 10,
+    "sentiment": 0.0,
+    "region": "Global"
+  },
+  {
+    "title": "Montreal Port chief Gascon exits abruptly after two-year tenure",
+    "description": "The departure of the Montreal Port Authority CEO comes just as development work begins on a new US$1.15 billion container terminal.",
+    "url": "https://joc.com/article/montreal-port-chief-gascon-exits-abruptly-after-two-year-tenure-6199282",
+    "source": "www.joc.com",
+    "published": "Fri, 03 Apr 2026 21:38:14 GMT",
+    "topic": "port congestion delays",
+    "risk_level": "low",
+    "risk_score": 10,
+    "sentiment": 0.0,
+    "region": "Global"
+  },
+  {
+    "title": "Charleston looking for retailer shippers to revive port\u2019s growth",
+    "description": "The port\u2019s chief executive said his agency will do more to attract large retail BCOs to reverse lost market share, while also investing in non-container projects.",
+    "url": "https://joc.com/article/charleston-looking-for-retailer-shippers-to-revive-ports-growth-6199290",
+    "source": "www.joc.com",
+    "published": "Fri, 03 Apr 2026 21:09:15 GMT",
+    "topic": "port congestion delays",
+    "risk_level": "low",
+    "risk_score": 10,
+    "sentiment": 1.0,
+    "region": "Global"
+  },
+  {
+    "title": "FMC again rejects Maersk petition to waive notice period for emergency fuel surcharge",
+    "description": "The unanimous decision prevents the carrier from immediately implementing the fee, which is meant to help recoup fuel costs on US trades that have been driven higher due to the war with Iran.",
+    "url": "https://joc.com/article/fmc-again-rejects-maersk-petition-to-waive-notice-period-for-emergency-fuel-surcharge-6199261",
+    "source": "www.joc.com",
+    "published": "Fri, 03 Apr 2026 19:54:15 GMT",
+    "topic": "port congestion delays",
+    "risk_level": "critical",
+    "risk_score": 90,
+    "sentiment": 0.0,
+    "region": "North America"
+  },
+  {
+    "title": "CMA CGM said to have deal with Iran to allow safe passage through Hormuz: sources",
+    "description": "The CMA CGM Kribi successfully transited the strait late Thursday, the first passage for a Western-operated container ship since the war between the US/Israel and Iran disrupted access to the crucial waterway five weeks ago.",
+    "url": "https://joc.com/article/cma-cgm-said-to-have-deal-with-iran-to-allow-safe-passage-through-hormuz-sources-6199191",
+    "source": "www.joc.com",
+    "published": "Fri, 03 Apr 2026 16:39:14 GMT",
+    "topic": "port congestion delays",
+    "risk_level": "critical",
+    "risk_score": 90,
+    "sentiment": 0.0,
+    "region": "Middle East"
+  },
+  {
+    "title": "Rising jet fuel costs challenging freighter viability as war enters second month",
+    "description": "Global jet fuel prices have almost doubled since the Middle East war began on Feb. 28, piling additional expenses onto an operating component that before the conflict was already more than 30% of total costs.",
+    "url": "https://joc.com/article/rising-jet-fuel-costs-challenging-freighter-viability-as-war-enters-second-month-6199130",
+    "source": "www.joc.com",
+    "published": "Fri, 03 Apr 2026 14:11:15 GMT",
+    "topic": "port congestion delays",
+    "risk_level": "critical",
+    "risk_score": 90,
+    "sentiment": 0.0,
+    "region": "Global"
+  },
+  {
+    "title": "SeaLead warns of network disruptions in Persian Gulf war zone",
+    "description": "The announcement comes as the Singapore-based regional carrier outlined a strategic restructuring of its overall operations, including scaling down trade coverage across its key intra-Asia trade territories.",
+    "url": "https://joc.com/article/sealead-warns-of-network-disruptions-in-persian-gulf-war-zone-6199099",
+    "source": "www.joc.com",
+    "published": "Fri, 03 Apr 2026 13:11:16 GMT",
+    "topic": "port congestion delays",
+    "risk_level": "critical",
+    "risk_score": 90,
+    "sentiment": 0.0,
+    "region": "Asia-Pacific"
+  },
+  {
+    "title": "State pension age starts rising to 67 - here's how much you get and when",
+    "description": "The age at which people can start receiving the state pension is going up in stages over the next two years.",
+    "url": "https://www.bbc.com/news/articles/cx2e7e90kneo?at_medium=RSS&amp;at_campaign=rss",
+    "source": "feeds.bbci.co.uk",
+    "published": "Fri, 03 Apr 2026 23:27:52 GMT",
+    "topic": "global logistics",
+    "risk_level": "low",
+    "risk_score": 10,
+    "sentiment": 0.0,
+    "region": "Global"
+  },
+  {
+    "title": "French-owned ship passes through Strait of Hormuz",
+    "description": "It appears to be the first ship owned by a major European firm to go through the strait since the conflict began.",
+    "url": "https://www.bbc.com/news/articles/cjd8275jrrko?at_medium=RSS&amp;at_campaign=rss",
+    "source": "feeds.bbci.co.uk",
+    "published": "Fri, 03 Apr 2026 17:45:46 GMT",
+    "topic": "global logistics",
+    "risk_level": "low",
+    "risk_score": 10,
+    "sentiment": 0.0,
+    "region": "Europe"
+  },
+  {
+    "title": "'I ended up paying \u00a3500': Your subscription trap stories",
+    "description": "Many readers have experienced the ordeal of cancelling a subscription.",
+    "url": "https://www.bbc.com/news/articles/cz78lv9qej4o?at_medium=RSS&amp;at_campaign=rss",
+    "source": "feeds.bbci.co.uk",
+    "published": "Thu, 02 Apr 2026 23:07:56 GMT",
+    "topic": "global logistics",
+    "risk_level": "low",
+    "risk_score": 10,
+    "sentiment": 0.0,
+    "region": "Global"
+  },
+  {
+    "title": "US jobs surge unexpectedly in March despite Iran war",
+    "description": "Employers added 178,000 jobs, far more than had expected, the Labor Department says.",
+    "url": "https://www.bbc.com/news/articles/crk165g4vv3o?at_medium=RSS&amp;at_campaign=rss",
+    "source": "feeds.bbci.co.uk",
+    "published": "Fri, 03 Apr 2026 13:35:11 GMT",
+    "topic": "global logistics",
+    "risk_level": "critical",
+    "risk_score": 90,
+    "sentiment": 0.0,
+    "region": "North America"
+  },
+  {
+    "title": "M&S boss calls for more action on crime and abuse of staff",
+    "description": "Thinus Keeve's comments come days after an M&S store was targeted during disorder in south London.",
+    "url": "https://www.bbc.com/news/articles/crk16j2j1ygo?at_medium=RSS&amp;at_campaign=rss",
+    "source": "feeds.bbci.co.uk",
+    "published": "Fri, 03 Apr 2026 21:13:17 GMT",
+    "topic": "global logistics",
+    "risk_level": "low",
+    "risk_score": 10,
+    "sentiment": 0.0,
+    "region": "North America"
+  },
+  {
+    "title": "Oil prices jump and shares drop after Trump threatens more Iran strikes",
+    "description": "The US president said he'll bring Iran \"back to the Stone Age\" but gave no detail on ending the war.",
+    "url": "https://www.bbc.com/news/articles/ce8lzd4v7zdo?at_medium=RSS&amp;at_campaign=rss",
+    "source": "feeds.bbci.co.uk",
+    "published": "Thu, 02 Apr 2026 22:25:44 GMT",
+    "topic": "global logistics",
+    "risk_level": "critical",
+    "risk_score": 90,
+    "sentiment": -1.0,
+    "region": "North America"
+  },
+  {
+    "title": "Naturally Healthy Food Market Trends and Consumer Shift Toward Clean Eating",
+    "description": "20260405T094500Z",
+    "url": "https://www.briefingwire.com/pr/naturally-healthy-food-market-trends-and-consumer-shift-toward-clean-eating",
+    "source": "briefingwire.com",
+    "published": "20260405T094500Z",
+    "topic": "procurement sourcing",
+    "risk_level": "critical",
+    "risk_score": 90,
+    "sentiment": 0.0,
+    "region": "Global"
+  },
+  {
+    "title": "Amid Iran war , India in mission mode to secure fertiliser supplies",
+    "description": "20260404T184500Z",
+    "url": "https://economictimes.indiatimes.com/industry/indl-goods/svs/chem-/-fertilisers/amid-iran-war-india-in-mission-mode-to-secure-fertiliser-supplies/articleshow/130024851.cms",
+    "source": "economictimes.indiatimes.com",
+    "published": "20260404T184500Z",
+    "topic": "procurement sourcing",
+    "risk_level": "critical",
+    "risk_score": 90,
+    "sentiment": 0.0,
+    "region": "Asia-Pacific"
+  },
+  {
+    "title": "How will Sysco Restaurant Depot acquisition affect suppliers ? ",
+    "description": "20260405T094500Z",
+    "url": "https://alltoc.com/food/how-will-syscos-restaurant-depot-acquisition-affect-suppliers",
+    "source": "alltoc.com",
+    "published": "20260405T094500Z",
+    "topic": "procurement sourcing",
+    "risk_level": "low",
+    "risk_score": 10,
+    "sentiment": 0.0,
+    "region": "Global"
+  },
+  {
+    "title": "Kwakye Ofosu : Only 9 . 46 % of Roads Ministry Contracts Were Sole Sourced",
+    "description": "20260404T154500Z",
+    "url": "https://www.newsghana.com.gh/kwakye-ofosu-only-9-46-of-roads-ministry-contracts-were-sole-sourced/",
+    "source": "newsghana.com.gh",
+    "published": "20260404T154500Z",
+    "topic": "procurement sourcing",
+    "risk_level": "low",
+    "risk_score": 10,
+    "sentiment": 0.0,
+    "region": "Global"
+  }
+];
+
+/* ── helpers ── */
+const $ = id => document.getElementById(id);
+
+function sentColor(v) {
+  if (v >  0.1) return 'var(--green)';
+  if (v < -0.1) return 'var(--red)';
+  return 'var(--text-dim)';
+}
+
+function riskBadge(level) {
+  return `<span class="badge badge-${level}">${level}</span>`;
+}
+
+/* ── KPI ── */
+const rc = STATS.risk_distribution;
+$('kpi-articles').textContent  = STATS.total_articles;
+$('kpi-critical').textContent  = rc.critical || 0;
+$('kpi-high').textContent      = rc.high     || 0;
+$('kpi-tradewar').textContent  = AI.trade_war_sentiment?.global_index ?? '—';
+const avgSent = STATS.avg_sentiment;
+$('kpi-sentiment').textContent = (avgSent >= 0 ? '+' : '') + avgSent.toFixed(2);
+$('kpi-sentiment').style.color = sentColor(avgSent);
+const portLvl = AI.logistics_indicators?.port_congestion ?? 'N/A';
+$('kpi-port').textContent      = portLvl.toUpperCase();
+$('kpi-port').style.color      = portLvl==='high'?'var(--red)':portLvl==='medium'?'var(--yellow)':'var(--green)';
+
+/* ── Exec Summary ── */
+$('exec-summary-text').textContent = AI.executive_summary || '';
+
+/* ── Chart defaults ── */
+Chart.defaults.color          = '#64748b';
+Chart.defaults.borderColor    = '#dde3ec';
+Chart.defaults.font.family    = "'Space Mono', monospace";
+
+/* Risk Doughnut */
+(function() {
+  const labels = ['Critical','High','Medium','Low'];
+  const data   = labels.map(l => rc[l.toLowerCase()] || 0);
+  new Chart($('chartRisk').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{ data, backgroundColor:['#ff3366','#ff6b35','#ffd700','#00ff88'],
+                   borderWidth:0, hoverOffset:6 }]
+    },
+    options: { plugins:{ legend:{ position:'bottom' } }, cutout:'65%' }
+  });
+})();
+
+/* Region Bar */
+(function() {
+  const rd = STATS.region_distribution;
+  const labels = Object.keys(rd).sort((a,b)=>rd[b]-rd[a]);
+  const data   = labels.map(l=>rd[l]);
+  new Chart($('chartRegion').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ data,
+        backgroundColor: labels.map((_,i)=>`hsl(${200+i*30},80%,60%)`),
+        borderWidth:0, borderRadius:4 }]
+    },
+    options: { indexAxis:'y', plugins:{ legend:{ display:false } },
+               scales:{ x:{ grid:{ color:'rgba(0,0,0,.06)' } },
+                         y:{ grid:{ display:false } } } }
+  });
+})();
+
+/* Sentiment Bar */
+(function() {
+  const st = AI.sentiment_by_topic || {};
+  const labels = Object.keys(st).map(k=>k.replace(/_/g,' '));
+  const data   = Object.values(st);
+  new Chart($('chartSentiment').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ data,
+        backgroundColor: data.map(v=>v>0?'rgba(0,255,136,.6)':'rgba(255,51,102,.6)'),
+        borderWidth:0, borderRadius:4 }]
+    },
+    options: {
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ grid:{ display:false } },
+        y:{ min:-1,max:1, grid:{ color:'rgba(0,0,0,.06)' },
+             ticks:{ callback:v=>(v>=0?'+':'')+v.toFixed(1) } }
+      }
+    }
+  });
+})();
+
+/* Topic Volume */
+(function() {
+  const td = STATS.topic_distribution;
+  const labels = Object.keys(td);
+  const data   = labels.map(l=>td[l]);
+  new Chart($('chartTopics').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: labels.map(l=>l.length>22?l.slice(0,22)+'…':l),
+      datasets: [{ data,
+        backgroundColor:'rgba(0,87,217,.12)',
+        borderColor:'rgba(0,87,217,.7)',
+        borderWidth:1, borderRadius:4 }]
+    },
+    options: {
+      plugins:{ legend:{ display:false } },
+      scales:{
+        x:{ grid:{ display:false }, ticks:{ maxRotation:30 } },
+        y:{ grid:{ color:'rgba(0,0,0,.06)' } }
+      }
+    }
+  });
+})();
+
+/* Trade War Radar */
+(function() {
+  const tws = AI.trade_war_sentiment || {};
+  function twScore(v) {
+    if (!v) return 50;
+    if (v==='escalating')    return 80;
+    if (v==='stable')        return 50;
+    if (v==='de-escalating') return 20;
+    return 50;
+  }
+  const li = AI.logistics_indicators || {};
+  function liScore(v) {
+    if (v==='high'||v==='bearish'||v==='accelerating') return 75;
+    if (v==='medium'||v==='neutral'||v==='stable')     return 50;
+    return 25;
+  }
+  new Chart($('chartRadar').getContext('2d'), {
+    type: 'radar',
+    data: {
+      labels: ['US–China','US–EU','Port Congestion','Freight Pressure','Trade War Index','AI Disruption'],
+      datasets: [{
+        label: 'Risk Score',
+        data: [
+          twScore(tws.us_china), twScore(tws.us_eu),
+          liScore(li.port_congestion), liScore(li.freight_sentiment),
+          tws.global_index||50, 60
+        ],
+        backgroundColor: 'rgba(109,40,217,.12)',
+        borderColor:     'rgba(109,40,217,.7)',
+        pointBackgroundColor: 'rgba(0,87,217,.9)',
+        borderWidth: 2
+      }]
+    },
+    options: {
+      scales: { r: { min:0, max:100,
+        grid: { color:'rgba(0,0,0,.08)' },
+        ticks: { display:false },
+        pointLabels: { font:{size:10} }
+      } },
+      plugins: { legend:{ display:false } }
+    }
+  });
+})();
+
+/* ── Risk Table ── */
+(function() {
+  const tbody = $('risk-table-body');
+  (AI.top_risks || []).forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${r.risk}</strong></td>
+      <td>${riskBadge(r.severity)}</td>
+      <td style="font-size:.8rem;">${r.region}</td>
+      <td>
+        <span style="font-family:var(--mono);font-size:.75rem;">${r.probability}%</span>
+        <div class="prob-bar"><div class="prob-fill" style="width:${r.probability}%"></div></div>
+      </td>
+      <td style="font-size:.78rem;color:var(--text-dim);">${r.impact}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+})();
+
+/* ── Predictions ── */
+(function() {
+  const list = $('predictions-list');
+  const classes = {'1 week':'pred-1w','1 month':'pred-1m','3 months':'pred-3m'};
+  (AI.disruption_predictions || []).forEach(p => {
+    const cls = classes[p.timeframe] || 'pred-3m';
+    const div = document.createElement('div');
+    div.className = `prediction-item ${cls}`;
+    div.innerHTML = `
+      <div class="pred-header">
+        <span class="pred-timeframe">⏱ ${p.timeframe}</span>
+        <span class="pred-conf">Confidence: ${p.confidence}%</span>
+      </div>
+      <div class="pred-event">${p.event}</div>
+      <div class="pred-mit">💡 ${p.mitigation}</div>
+    `;
+    list.appendChild(div);
+  });
+})();
+
+/* ── Indicators ── */
+(function() {
+  const li  = AI.logistics_indicators || {};
+  const list = $('indicators-list');
+  const indicators = [
+    ['Freight Sentiment',  li.freight_sentiment  || '—',  li.freight_sentiment==='bearish'?70:li.freight_sentiment==='bullish'?30:50],
+    ['Port Congestion',    li.port_congestion    || '—',  li.port_congestion==='high'?85:li.port_congestion==='medium'?50:20],
+    ['Trade War Intensity',li.trade_war_intensity||'—',   li.trade_war_intensity||50],
+    ['AI Adoption Pace',   li.ai_adoption_pace   || '—',  li.ai_adoption_pace==='accelerating'?80:li.ai_adoption_pace==='stable'?50:30],
+  ];
+  indicators.forEach(([name, val, pct]) => {
+    const div = document.createElement('div');
+    div.className = 'indicator-row';
+    div.innerHTML = `
+      <span class="ind-name">${name}</span>
+      <div class="ind-bar"><div class="ind-fill" style="width:${pct}%"></div></div>
+      <span class="ind-val" style="min-width:6rem;text-align:right;">${String(val).toUpperCase()}</span>
+    `;
+    list.appendChild(div);
+  });
+
+  const actions = $('actions-list');
+  (AI.recommended_actions || []).forEach((a,i) => {
+    const div = document.createElement('div');
+    div.className = 'action-item';
+    div.innerHTML = `<div class="action-num">${i+1}</div><div>${a}</div>`;
+    actions.appendChild(div);
+  });
+})();
+
+/* ── Gauges ── */
+(function() {
+  const tws = AI.trade_war_sentiment || {};
+  function statusColor(v) {
+    if (v==='escalating')    return 'var(--red)';
+    if (v==='de-escalating') return 'var(--green)';
+    return 'var(--yellow)';
+  }
+  function statusIcon(v) {
+    if (v==='escalating')    return '↑';
+    if (v==='de-escalating') return '↓';
+    return '→';
+  }
+  const uc = tws.us_china || 'stable';
+  const ue = tws.us_eu    || 'stable';
+  $('gauge-uschina').textContent      = statusIcon(uc);
+  $('gauge-uschina').style.color      = statusColor(uc);
+  $('gauge-uschina-label').textContent = uc.toUpperCase();
+  $('gauge-useu').textContent          = statusIcon(ue);
+  $('gauge-useu').style.color          = statusColor(ue);
+  $('gauge-useu-label').textContent    = ue.toUpperCase();
+
+  const s = STATS.avg_sentiment;
+  $('gauge-sent').textContent = (s>=0?'+':'')+s.toFixed(2);
+  $('gauge-sent').style.color = sentColor(s);
+  // position needle: s in [-1,1] -> 0%..100%
+  $('sent-needle').style.left = ((s+1)/2*100).toFixed(1)+'%';
+})();
+
+/* ── News Feed ── */
+(function() {
+  const feed = $('news-feed');
+  const arts = (STATS.latest_articles || []).slice(0,15);
+  arts.forEach(a => {
+    const s = a.sentiment||0;
+    const sentClass = s>0.1?'sent-pos':s<-0.1?'sent-neg':'sent-neu';
+    const sentLabel = s>0.1?'▲ POS':s<-0.1?'▼ NEG':'● NEU';
+    const div = document.createElement('div');
+    div.className = 'news-item';
+    div.innerHTML = `
+      <div class="news-risk-dot dot-${a.risk_level||'low'}"></div>
+      <div>
+        <div class="news-title"><a href="${a.url||'#'}" target="_blank" rel="noopener">${a.title||'Untitled'}</a></div>
+        <div class="news-meta">${a.source||''} &nbsp;·&nbsp; ${a.topic||''} &nbsp;·&nbsp; ${(a.published||'').slice(0,16).replace('T',' ')}</div>
+        <div class="news-meta" style="margin-top:.2rem;">${a.description?.slice(0,140)||''}</div>
+      </div>
+      <div class="news-sentiment ${sentClass}">${sentLabel}</div>
+    `;
+    feed.appendChild(div);
+  });
+})();
+</script>
+</body>
+</html>
